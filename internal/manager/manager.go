@@ -168,27 +168,40 @@ func (m *Manager) FetchAndBuild(ctx context.Context) {
 		for {
 			select {
 			case e := <-m.brokerEvents:
+				var eval bool
+				var generation protobuf.Generation
 				if fetched := e.GetFetched(); fetched != nil {
-					rs := fetched.GetGitRepositoryStatus()
-					// Check if the repository has been updated by comparing with last fetched state
-					updated := m.lastFetchedCommitId != rs.SelectedCommitId ||
-						(m.lastFetchedBranchIsTesting != nil && rs.SelectedBranchIsTesting != nil &&
-							m.lastFetchedBranchIsTesting.GetValue() != rs.SelectedBranchIsTesting.GetValue())
-					if !updated {
-						continue
+					switch t := fetched.Type.(type) {
+					case *protobuf.Event_Fetched_GitRepositoryStatus:
+						rs := t.GitRepositoryStatus
+						// Check if the repository has been updated by comparing with last fetched state
+						updated := m.lastFetchedCommitId != rs.SelectedCommitId ||
+							(m.lastFetchedBranchIsTesting != nil && rs.SelectedBranchIsTesting != nil &&
+								m.lastFetchedBranchIsTesting.GetValue() != rs.SelectedBranchIsTesting.GetValue())
+						if !updated {
+							continue
+						}
+						// Update the stored state for next comparison
+						m.lastFetchedCommitId = rs.SelectedCommitId
+						m.lastFetchedBranchIsTesting = rs.SelectedBranchIsTesting
+						if fetched.Verified {
+							logrus.Infof("manager: a generation is evaluating for commit %s", rs.SelectedCommitId)
+							generation = m.storage.NewGenerationFromGit(m.Builder.GetHostname(), m.Builder.GetRepositoryDir(), m.Builder.GetSystemAttr(), rs, m.Builder.GetBuildAttemptsLimit())
+							eval = true
+						} else {
+							logrus.Infof("manager: the commit %s is not evaluated because it is not signed", rs.SelectedCommitId)
+						}
+					case *protobuf.Event_Fetched_Niks3Status:
+						if fetched.Updated {
+							generation = m.storage.NewGenerationFromNiks3(m.Builder.GetHostname(), m.Builder.GetRepositoryDir(), m.Builder.GetSystemAttr(), t.Niks3Status, m.Builder.GetBuildAttemptsLimit())
+							eval = true
+						}
 					}
-					// Update the stored state for next comparison
-					m.lastFetchedCommitId = rs.SelectedCommitId
-					m.lastFetchedBranchIsTesting = rs.SelectedBranchIsTesting
-					if fetched.Verified {
-						logrus.Infof("manager: a generation is evaluating for commit %s", rs.SelectedCommitId)
-						generation := m.storage.NewGeneration(m.Builder.GetHostname(), m.Builder.GetRepositoryDir(), m.Builder.GetSystemAttr(), rs, m.Builder.GetBuildAttemptsLimit())
+					if eval {
 						err := m.Builder.Eval(ctx, &generation)
 						if err != nil {
 							logrus.Error(err)
 						}
-					} else {
-						logrus.Infof("manager: the commit %s is not evaluated because it is not signed", rs.SelectedCommitId)
 					}
 				}
 			case generationUUID := <-m.Builder.EvaluationDone:
