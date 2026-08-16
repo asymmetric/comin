@@ -13,7 +13,7 @@ let
   inherit (pkgs.stdenv.hostPlatform) system;
   inherit (cfg.services.comin) package;
 
-  remoteWithAuth = lib.findFirst (r: r.auth.access_token_path != "") null cfg.services.comin.remotes;
+  remoteWithAuth = lib.findFirst (r: r.auth.access_token_path != "") null cfg.services.comin.fetcher.git.remotes;
 
   # This is needed because Nix's flake fetcher shells out to git for
   # submodule operations, and git has no other way to authenticate.
@@ -41,18 +41,18 @@ in
       {
         assertion =
           let
-            remotesWithSock = lib.filter (r: r.auth.ssh_agent_sock_path != null) cfg.services.comin.remotes;
+            remotesWithSock = lib.filter (r: r.auth.ssh_agent_sock_path != null) cfg.services.comin.fetcher.git.remotes;
             uniquePaths = lib.unique (map (r: r.auth.ssh_agent_sock_path) remotesWithSock);
           in
           lib.length uniquePaths <= 1;
         message = "comin: all remotes must use the same ssh_agent_sock_path value";
       }
     ]
-    ++ lib.forEach cfg.services.comin.remotes (remote: {
+    ++ lib.forEach cfg.services.comin.fetcher.git.remotes (remote: {
       assertion = !(remote.auth.access_token_path != "" && remote.auth.ssh_deploy_key_path != "");
       message = "comin: remote `${remote.name}` sets both `auth.access_token_path` and `auth.ssh_deploy_key_path`; set at most one.";
     })
-    ++ lib.forEach cfg.services.comin.remotes (remote: {
+    ++ lib.forEach cfg.services.comin.fetcher.git.remotes (remote: {
       assertion = !(remote.auth.ssh_agent_sock_path != null && remote.auth.ssh_deploy_key_path != "");
       message = "comin: remote `${remote.name}` sets both `auth.ssh_agent_sock_path` and `auth.ssh_deploy_key_path`; set at most one.";
     });
@@ -87,12 +87,12 @@ in
       })
       # Set SSH_AUTH_SOCK if any remote has ssh_agent_sock_path configured
       // (lib.optionalAttrs
-        (builtins.any (r: r.auth.ssh_agent_sock_path != null) cfg.services.comin.remotes)
+        (builtins.any (r: r.auth.ssh_agent_sock_path != null) cfg.services.comin.fetcher.git.remotes)
         {
           SSH_AUTH_SOCK =
             (builtins.elemAt (builtins.filter (
               r: r.auth.ssh_agent_sock_path != null
-            ) cfg.services.comin.remotes) 0).auth.ssh_agent_sock_path;
+            ) cfg.services.comin.fetcher.git.remotes) 0).auth.ssh_agent_sock_path;
         }
       );
       serviceConfig = {
