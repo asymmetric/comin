@@ -156,9 +156,10 @@ There are some differences with the Git fetcher:
 ### Security
 
 The server of the pin decides what is deployed, so the pin URL has to be
-trusted as much as a Git remote. This is why it must use `https`, except
-on the loopback interface. Git commit signatures are not checked, but Nix
-only downloads paths signed by one of the `trusted-public-keys`.
+trusted as much as a Git remote. Use `https`, unless the network is
+already trusted, such as a VPN: comin also accepts `http`, which lets
+anyone on the path change the pin. Git commit signatures are not checked,
+but Nix only downloads paths signed by one of the `trusted-public-keys`.
 
 This doesn't prevent rollbacks: a pin has no history, so comin deploys an
 older system if the pin is moved back to it. While this is convenient to

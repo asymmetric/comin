@@ -2,7 +2,6 @@ package fetcher
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -14,7 +13,6 @@ import (
 
 	"github.com/nlewo/comin/internal/broker"
 	"github.com/nlewo/comin/internal/types"
-	"github.com/nlewo/comin/internal/utils"
 	"github.com/nlewo/comin/pkg/protobuf"
 	"github.com/sirupsen/logrus"
 	"google.golang.org/protobuf/proto"
@@ -85,12 +83,6 @@ const maxPinSize = 1024
 func fetch(route string) (string, error) {
 	client := &http.Client{
 		Timeout: 10 * time.Second,
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if len(via) >= 10 {
-				return errors.New("stopped after 10 redirects")
-			}
-			return utils.CheckPinURL(req.URL.String())
-		},
 	}
 	resp, err := client.Get(route)
 	if err != nil {

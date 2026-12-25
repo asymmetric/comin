@@ -1096,8 +1096,8 @@ signed integer
 The URL of the niks3 pin: ` <cache-url>/pins/<name> `\.
 
 comin deploys whatever this URL returns: it has to be
-trusted as much as a Git remote\. It must use ` https `, except
-on the loopback interface\.
+trusted as much as a Git remote\. Use ` https `, unless the
+network is already trusted, such as a VPN\.
 
 
 

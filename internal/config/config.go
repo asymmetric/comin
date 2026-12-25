@@ -8,7 +8,6 @@ import (
 	"slices"
 
 	"github.com/nlewo/comin/internal/types"
-	"github.com/nlewo/comin/internal/utils"
 	"github.com/sirupsen/logrus"
 	"gopkg.in/yaml.v2"
 )
@@ -75,11 +74,6 @@ func Read(path string) (config types.Configuration, err error) {
 		// Pins have no order: nothing tells which remote should be deployed
 		if n := len(config.Fetcher.Niks3.Remotes); n != 1 {
 			return config, fmt.Errorf("config: %d niks3 remotes are configured while exactly one is required", n)
-		}
-		for name, remote := range config.Fetcher.Niks3.Remotes {
-			if err := utils.CheckPinURL(remote.URL); err != nil {
-				return config, fmt.Errorf("config: invalid niks3 remote '%s': %w", name, err)
-			}
 		}
 	case "":
 		return config, errors.New("config: fetcher.type is not set. Note the Git options, such as remotes, have to be set in fetcher.git")

@@ -123,6 +123,4 @@ func TestReadFetcher(t *testing.T) {
 	assert.ErrorContains(t, err, "exactly one is required")
 	_, err = read("fetcher: {type: niks3, niks3: {remotes: {a: {url: 'https://a'}, b: {url: 'https://b'}}}}\n")
 	assert.ErrorContains(t, err, "exactly one is required")
-	_, err = read("fetcher: {type: niks3, niks3: {remotes: {a: {url: 'http://a/pins/a'}}}}\n")
-	assert.ErrorContains(t, err, "must use https")
 }

@@ -68,14 +68,6 @@ func TestFetchServerError(t *testing.T) {
 	assert.Empty(t, storePath)
 }
 
-func TestFetchInsecureRedirect(t *testing.T) {
-	ts := httptest.NewServer(http.RedirectHandler("http://cache.example.org/pins/main", http.StatusFound))
-	defer ts.Close()
-
-	_, err := fetch(ts.URL)
-	assert.ErrorContains(t, err, "must use https")
-}
-
 func TestFetchInvalidURL(t *testing.T) {
 	storePath, err := fetch("http://invalid-url-that-does-not-exist")
 	assert.Error(t, err)

@@ -16,8 +16,8 @@ let
           The URL of the niks3 pin: `<cache-url>/pins/<name>`.
 
           comin deploys whatever this URL returns: it has to be
-          trusted as much as a Git remote. It must use `https`, except
-          on the loopback interface.
+          trusted as much as a Git remote. Use `https`, unless the
+          network is already trusted, such as a VPN.
         '';
       };
       operation = mkOption {
@@ -321,14 +321,6 @@ in
         {
           assertion = cfg.fetcher.type == "niks3" -> cfg.machineId == null;
           message = "`services.comin.machineId` is checked at evaluation: it can not be used when `services.comin.fetcher.type` is `niks3`.";
-        }
-        {
-          assertion = all (
-            r:
-            hasPrefix "https://" r.url
-            || builtins.match "http://(localhost|127\\.0\\.0\\.1|\\[::1])([:/].*)?" r.url != null
-          ) (attrValues cfg.fetcher.niks3.remotes);
-          message = "The URLs of `services.comin.fetcher.niks3.remotes` must use https.";
         }
       ];
     })
