@@ -70,3 +70,26 @@ func TestExecError(t *testing.T) {
 	assert.True(t, e.finished.Load())
 	assert.ErrorContains(t, e.getErr(), "An error occurred")
 }
+
+type instantRunnable struct{}
+
+func (instantRunnable) Run(ctx context.Context) error { return nil }
+
+// Wait must return even if the runnable finishes while Wait is being
+// called.
+func TestExecWaitInstantRunnable(t *testing.T) {
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for range 100000 {
+			e := NewExec(instantRunnable{}, time.Minute)
+			e.Start(t.Context())
+			e.Wait()
+		}
+	}()
+	select {
+	case <-done:
+	case <-time.After(20 * time.Second):
+		t.Fatal("Wait didn't return")
+	}
+}
