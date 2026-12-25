@@ -51,7 +51,7 @@ let
           type = attrsOf niks3Remote;
           default = { };
           description = ''
-            The nixks3 remotes.
+            The niks3 remotes. Currently, only one remote is supported.
           '';
         };
       };
@@ -282,6 +282,10 @@ in
         {
           assertion = cfg.repositoryType == "flake" || cfg.repositoryType == "nix" && cfg.systemAttr != null;
           message = "When the `services.comin.repositoryType` is `nix`, the the configuration attribute `services.comin.systemAttr` must be set.";
+        }
+        {
+          assertion = length (attrNames cfg.fetcher.niks3.remotes) <= 1;
+          message = "Only one remote can be set in `services.comin.fetcher.niks3.remotes`.";
         }
       ];
     })

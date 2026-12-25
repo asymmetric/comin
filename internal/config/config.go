@@ -71,6 +71,10 @@ func Read(path string) (config types.Configuration, err error) {
 	if !slices.Contains(supportedFetcherTypes, config.Fetcher.Type) {
 		return config, fmt.Errorf("config: fetcher type is '%s' while it should be one of '%s'", config.Fetcher.Type, supportedFetcherTypes)
 	}
+	// Pins have no order: nothing tells which remote should be deployed
+	if n := len(config.Fetcher.Niks3.Remotes); n > 1 {
+		return config, fmt.Errorf("config: %d niks3 remotes are configured while only one is supported", n)
+	}
 	if config.Grpc.UnixSocketPath == "" {
 		config.Grpc.UnixSocketPath = "/run/comin-grpc.sock"
 	}

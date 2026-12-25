@@ -958,7 +958,7 @@ submodule
 
 
 
-The nixks3 remotes\.
+The niks3 remotes\. Currently, only one remote is supported\.
 
 
 

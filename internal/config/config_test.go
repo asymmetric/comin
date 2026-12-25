@@ -101,3 +101,15 @@ func TestConfigWithMissingTokenFile(t *testing.T) {
 		t.Errorf("Read(%q) cached token = %q, want empty", configPath, got)
 	}
 }
+
+func TestReadNiks3Remotes(t *testing.T) {
+	read := func(remotes string) error {
+		configPath := filepath.Join(t.TempDir(), "comin.yaml")
+		content := "fetcher:\n  type: niks3\n  git:\n    repository_type: flake\n  niks3:\n    remotes:\n" + remotes
+		assert.NoError(t, os.WriteFile(configPath, []byte(content), 0600))
+		_, err := Read(configPath)
+		return err
+	}
+	assert.NoError(t, read("      a: {url: http://a}\n"))
+	assert.ErrorContains(t, read("      a: {url: http://a}\n      b: {url: http://b}\n"), "only one is supported")
+}
