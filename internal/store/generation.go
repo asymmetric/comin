@@ -200,7 +200,9 @@ func GenerationShow(g *protobuf.Generation) {
 func (s *Store) generationsGC() {
 	alive := make([]*protobuf.Generation, 0)
 	for _, g := range s.persisted.Generations {
-		if g == s.lastEvalStarted || g == s.lastEvalFinished || g == s.lastBuildStarted || g == s.lastBuildFinished {
+		// The evaluation of a new generation starts once the previous
+		// one is canceled, which triggers a garbage collection
+		if g.EvalStatus == EvalInit.String() || g == s.lastEvalStarted || g == s.lastEvalFinished || g == s.lastBuildStarted || g == s.lastBuildFinished {
 			alive = append(alive, g)
 		}
 	}

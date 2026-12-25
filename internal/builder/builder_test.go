@@ -550,3 +550,19 @@ func TestBuilderDoesNotRetryWhenCancelled(t *testing.T) {
 
 	assert.False(t, retryScheduled, "build retry should NOT be scheduled when build is cancelled, but it was")
 }
+
+func TestEvalPreemptsRunningEval(t *testing.T) {
+	tmp := t.TempDir()
+	bk := broker.New()
+	bk.Start()
+	s, err := store.New(bk, tmp+"/state.json", tmp+"/gcroots", 1, 1, 1, 1)
+	assert.Nil(t, err)
+	b := New(s, NewExecutorMock(false), bk, "", "", "", "my-machine", false, 5*time.Second, 5*time.Second, 0, 30*time.Second, "")
+
+	g1 := s.NewGeneration("", "", "", &protobuf.GitRepositoryStatus{SelectedCommitId: "id-1"}, 0)
+	assert.Nil(t, b.Eval(t.Context(), &g1))
+	g2 := s.NewGeneration("", "", "", &protobuf.GitRepositoryStatus{SelectedCommitId: "id-2"}, 0)
+	assert.Nil(t, b.Eval(t.Context(), &g2))
+	assert.Equal(t, g2.Uuid, b.State().GenerationUuid)
+	b.Stop()
+}
