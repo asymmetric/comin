@@ -104,7 +104,6 @@ func (f *Niks3Fetcher) Start(ctx context.Context) {
 	logrus.Info("fetcher niks3: starting")
 	go func() {
 		for {
-			updated := false
 			submittedRemotes := <-f.submitRemotes
 			logrus.Debugf("niks3 fetcher: remotes submitted: %v", submittedRemotes)
 			f.isFetching.Store(true)
@@ -132,7 +131,6 @@ func (f *Niks3Fetcher) Start(ctx context.Context) {
 								UpdatedAt: now,
 							}
 							r.Updated = wrapperspb.Bool(true)
-							updated = true
 						}
 					}
 				}
@@ -148,7 +146,6 @@ func (f *Niks3Fetcher) Start(ctx context.Context) {
 					Type: &protobuf.Event_Fetched_Niks3Status{
 						Niks3Status: f.status(),
 					},
-					Updated:  updated,
 					Verified: false,
 				}},
 				CreatedAt: timestamppb.New(time.Now().UTC()),

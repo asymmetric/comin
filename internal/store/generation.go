@@ -112,21 +112,30 @@ func StringToBuildStatus(statusStr string) BuildStatus {
 	}
 }
 
-func (s *Store) NewGenerationFromNiks3(hostname, repositoryDir, systemAttr string, niks3 *protobuf.Niks3Status, buildAttemptsLimit int) (g protobuf.Generation) {
-	var updatedAt time.Time
-	var selectedRemote *protobuf.PinInfo
-	for _, remote := range niks3.Remotes {
-		if remote.GetPininfo().GetUpdatedAt().AsTime().After(updatedAt) {
-			updatedAt = remote.GetPininfo().GetUpdatedAt().AsTime()
-			selectedRemote = remote.GetPininfo()
+// LatestPin returns the most recently updated pin, or nil if no pin has
+// been fetched yet.
+func LatestPin(niks3 *protobuf.Niks3Status) *protobuf.PinInfo {
+	var latest *protobuf.PinInfo
+	for _, remote := range niks3.GetRemotes() {
+		pin := remote.GetPininfo()
+		if pin == nil {
+			continue
+		}
+		if latest == nil || pin.UpdatedAt.AsTime().After(latest.UpdatedAt.AsTime()) {
+			latest = pin
 		}
 	}
+	return latest
+}
 
+func (s *Store) NewGenerationFromNiks3(pin *protobuf.PinInfo, buildAttemptsLimit int) (g protobuf.Generation) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	g = protobuf.Generation{
 		Uuid: uuid.New().String(),
 		Source: &protobuf.Source{
 			Source: &protobuf.Source_Niks3{
-				Niks3: selectedRemote,
+				Niks3: pin,
 			},
 		},
 		EvalStatus:         EvalInit.String(),

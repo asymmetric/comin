@@ -97,7 +97,7 @@ func TestNiks3FetcherStart(t *testing.T) {
 		e := <-brokerEvents
 		fetched := e.GetFetched()
 		assert.NotNil(c, fetched)
-		assert.True(c, fetched.Updated)
+		assert.True(c, fetched.GetNiks3Status().Remotes[0].Updated.GetValue())
 		assert.NotNil(c, fetched.Type)
 		niks3Status := fetched.Type.(*protobuf.Event_Fetched_Niks3Status)
 		assert.NotNil(c, niks3Status)
@@ -185,8 +185,8 @@ func TestNiks3FetcherUpdatedComparison(t *testing.T) {
 		e := <-brokerEvents
 		fetched := e.GetFetched()
 		assert.NotNil(c, fetched)
-		assert.True(c, fetched.Updated)
-	}, 5*time.Second, 100*time.Millisecond, "expected Fetched event with Updated=true")
+		assert.True(c, fetched.GetNiks3Status().Remotes[0].Updated.GetValue())
+	}, 5*time.Second, 100*time.Millisecond, "expected Fetched event with the remote Updated=true")
 
 	// Verify the remote has Updated=true
 	state := f.GetState()
@@ -206,8 +206,8 @@ func TestNiks3FetcherUpdatedComparison(t *testing.T) {
 		e := <-brokerEvents
 		fetched := e.GetFetched()
 		assert.NotNil(c, fetched)
-		assert.False(c, fetched.Updated)
-	}, 5*time.Second, 100*time.Millisecond, "expected Fetched event with Updated=false")
+		assert.False(c, fetched.GetNiks3Status().Remotes[0].Updated.GetValue())
+	}, 5*time.Second, 100*time.Millisecond, "expected Fetched event with the remote Updated=false")
 
 	// Verify the remote has Updated=false (same store path)
 	state = f.GetState()
@@ -227,8 +227,8 @@ func TestNiks3FetcherUpdatedComparison(t *testing.T) {
 		e := <-brokerEvents
 		fetched := e.GetFetched()
 		assert.NotNil(c, fetched)
-		assert.True(c, fetched.Updated)
-	}, 5*time.Second, 100*time.Millisecond, "expected Fetched event with Updated=true")
+		assert.True(c, fetched.GetNiks3Status().Remotes[0].Updated.GetValue())
+	}, 5*time.Second, 100*time.Millisecond, "expected Fetched event with the remote Updated=true")
 
 	// Verify the remote has the new store path
 	state = f.GetState()

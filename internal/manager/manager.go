@@ -56,6 +56,7 @@ type Manager struct {
 	// Store the last fetched repository state to detect updates
 	lastFetchedCommitId        string
 	lastFetchedBranchIsTesting *wrapperspb.BoolValue
+	lastFetchedPin             *protobuf.PinInfo
 
 	broker       *broker.Broker
 	brokerEvents chan *protobuf.Event
@@ -192,10 +193,16 @@ func (m *Manager) FetchAndBuild(ctx context.Context) {
 							logrus.Infof("manager: the commit %s is not evaluated because it is not signed", rs.SelectedCommitId)
 						}
 					case *protobuf.Event_Fetched_Niks3Status:
-						if fetched.Updated {
-							generation = m.storage.NewGenerationFromNiks3(m.Builder.GetHostname(), m.Builder.GetRepositoryDir(), m.Builder.GetSystemAttr(), t.Niks3Status, m.Builder.GetBuildAttemptsLimit())
-							eval = true
+						// As for git, the pin is compared with the last fetched
+						// one so that a lost event is caught by the next fetch
+						pin := store.LatestPin(t.Niks3Status)
+						if pin == nil || (pin.Name == m.lastFetchedPin.GetName() && pin.StorePath == m.lastFetchedPin.GetStorePath()) {
+							continue
 						}
+						m.lastFetchedPin = pin
+						logrus.Infof("manager: a generation is evaluating for the niks3 pin %s (%s)", pin.Name, pin.StorePath)
+						generation = m.storage.NewGenerationFromNiks3(pin, m.Builder.GetBuildAttemptsLimit())
+						eval = true
 					}
 					if eval {
 						err := m.Builder.Eval(ctx, &generation)
